@@ -1,0 +1,21 @@
+{
+  "name": "legacy-modernization-agent",
+  "version": "1.0.0",
+  "description": "LLM-assisted legacy VB6 and Classic ASP modernization API for Node.js LTS.",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=20"
+  }
+}
