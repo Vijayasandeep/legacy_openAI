@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeSnippet } from '../src/services/analyzer.service.js';
-import { migrateSnippet } from '../src/services/migration.service.js';
 
 test('analyzes and migrates a valid VB6 snippet', async () => {
+  process.env.LLM_API_KEY = '';
+  const { analyzeSnippet } = await import('../src/services/analyzer.service.js');
+  const { migrateSnippet } = await import('../src/services/migration.service.js');
+
   const analysis = await analyzeSnippet({
     language: 'VB6',
     code_snippet: `Dim conn As New ADODB.Connection

@@ -1,6 +1,6 @@
 # Legacy Application Modernization Agent
 
-REST API for analyzing VB6 / Classic ASP snippets, detecting modernization risks, and generating Node.js LTS migration output.
+REST API for analyzing legacy VB6 / Classic ASP snippets, detecting modernization risks, and generating Node.js/Express migration output.
 
 ## Setup
 
@@ -10,37 +10,121 @@ cp .env.example .env
 npm run dev
 ```
 
-The API works without an LLM key by using deterministic local fallback logic. Add `LLM_API_KEY` to enable OpenAI-compatible responses.
+For Windows PowerShell, use:
 
-## Endpoints
+```powershell
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
 
-### `POST /analyze`
+The API runs on `http://localhost:8080` by default.
+
+## Environment Variables
+
+Create a `.env` file in the project root.
+
+```env
+PORT=8080
+TARGET_FRAMEWORK=Node.js/Express
+
+LLM_PROVIDER=gemini
+LLM_API_KEY=your_api_key_here
+LLM_MODEL=gemini-3.5-flash
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+LLM_TIMEOUT_MS=5000
+```
+
+| Variable | Description |
+| --- | --- |
+| `PORT` | API server port. Defaults to `8080`. |
+| `TARGET_FRAMEWORK` | Migration output target. Defaults to `Node.js/Express`. |
+| `LLM_PROVIDER` | Label for the provider, for example `gemini`, `openai`, or `local`. |
+| `LLM_API_KEY` | Optional LLM API key. Leave empty to use deterministic local fallback. |
+| `LLM_MODEL` | Chat model name. Example: `gemini-3.5-flash`. |
+| `LLM_BASE_URL` | OpenAI-compatible chat completions base URL. |
+| `LLM_TIMEOUT_MS` | Max time to wait for LLM before falling back locally. Use `0` to disable timeout. |
+
+## Sample Requests
+
+### Health Check
+
+```bash
+curl http://localhost:8080/health
+```
+
+Expected response:
 
 ```json
 {
-  "language": "VB6",
-  "code_snippet": "Dim conn As New ADODB.Connection\nconn.Open \"Provider=SQLOLEDB;Server=192.168.1.10;Database=LoanDB;UID=sa;PWD=Admin123;\"\nrs.Open \"SELECT * FROM Loans WHERE Status = 'PENDING'\", conn",
-  "module_name": "LoanProcessor",
-  "description": "Legacy loan processing snippet"
+  "status": "ok"
 }
 ```
 
-Returns a `snippet_id`, summary, detected anti-patterns, complexity score, risk assessment, and checklist.
+### Analyze Legacy Code
 
-### `POST /migrate/:snippet_id`
+```bash
+curl -X POST http://localhost:8080/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "language": "VB6",
+    "module_name": "CustomerDiscountModule",
+    "description": "Legacy discount calculation and customer lookup flow",
+    "code_snippet": "On Error Resume Next\nDim conn As New ADODB.Connection\nconn.Open \"Provider=SQLOLEDB;Data Source=CustomerSrv;Initial Catalog=CustomerDB;User ID=legacy_user;Password=LegacyPass123;\"\ncustomerId = Request.QueryString(\"customerId\")\nrs.Open \"SELECT CustomerName, TotalSpend FROM Customers WHERE CustomerId = \" & customerId, conn\nIf rs(\"TotalSpend\") > 10000 Then\n  Call ApplyVipDiscount(customerId, 15)\nEnd If\nErr.Clear"
+  }'
+```
 
-Generates modernized Node.js/Express code for a previously analyzed snippet.
+Response includes:
 
-### `GET /report/:snippet_id`
+```json
+{
+  "snippet_id": "uuid",
+  "summary": "...",
+  "identified_patterns": ["HARDCODED_CONFIG", "HARDCODED_CREDENTIALS", "RAW_SQL"],
+  "complexity_score": 8,
+  "risk_assessment": {
+    "risk_level": "CRITICAL",
+    "risk_reasons": ["HARDCODED_CREDENTIALS", "HARDCODED_CONFIG", "RAW_SQL"]
+  },
+  "migration_status": "ANALYZED"
+}
+```
 
-Returns the full migration report.
+### Generate Migration
 
-### `GET /patterns`
+Use the `snippet_id` from `/analyze`.
 
-Lists all detectable anti-patterns.
+```bash
+curl -X POST http://localhost:8080/migrate/YOUR_SNIPPET_ID
+```
 
-## Test
+Response includes:
+
+```json
+{
+  "snippet_id": "YOUR_SNIPPET_ID",
+  "target_framework": "Node.js/Express",
+  "modernized_code": "...",
+  "migration_status": "READY"
+}
+```
+
+### Get Report
+
+```bash
+curl http://localhost:8080/report/YOUR_SNIPPET_ID
+```
+
+### List Patterns
+
+```bash
+curl http://localhost:8080/patterns
+```
+
+## Tests
 
 ```bash
 npm test
 ```
+
+Automated tests use local fallback behavior so they are fast and do not consume LLM API quota.
