@@ -9,6 +9,10 @@ export async function migrateSnippet(snippetId) {
     throw new HttpError(404, 'SNIPPET_NOT_FOUND', `No analyzed snippet found for id ${snippetId}`);
   }
 
+  if (report.syntax_issues?.length > 0) {
+    throw new HttpError(422, 'INVALID_LEGACY_SNIPPET', 'Fix syntax issues before generating migration output.');
+  }
+
   const modernizedCode = await generateModernCode({
     originalLanguage: report.original_language,
     codeSnippet: report.code_snippet,

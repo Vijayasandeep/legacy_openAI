@@ -13,6 +13,7 @@ analysisRouter.post('/', async (req, res, next) => {
       snippet_id: report.snippet_id,
       summary: report.summary,
       identified_patterns: report.identified_patterns,
+      syntax_issues: report.syntax_issues,
       complexity_score: report.complexity_score,
       risk_assessment: report.risk_assessment,
       migration_checklist: report.migration_checklist,
